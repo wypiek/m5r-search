@@ -64,6 +64,16 @@ fn the_right_page_is_on_top() {
 }
 
 #[test]
+fn nobody_else_knows() {
+    let w = web((0..15).map(|i| page(&format!("https://quakes.example/{i}"), &format!("Volcano {i}"), &format!("Number{i} volcano{i} lava{i} smoke{i}. A volcano is hot."))).collect());
+    let (first, second) = (w.with("volcano", |_| {}), w.with("volcano", |a| a.page = 1));
+    assert_eq!((first.hits.len(), first.more, second.hits.len(), second.more), (10, true, 5, false));
+    assert!(first.hits.iter().all(|h| h.also.is_empty()));
+    let all: std::collections::HashSet<_> = first.hits.iter().chain(&second.hits).map(|h| &h.url).collect();
+    assert_eq!(all.len(), 15);
+}
+
+#[test]
 fn called_just_that() {
     let w = web(vec![
         page("https://forum.example/t/1", "Steam does not start since the update of steam", &format!("Steam, steam, steam. {LONG}")),

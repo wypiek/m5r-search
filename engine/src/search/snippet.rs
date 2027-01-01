@@ -122,6 +122,14 @@ pub fn snippet(page: &Stored, wanted: &Wanted) -> Vec<Piece> {
         if tokens[from..to].iter().any(|t| t.0.word.len() > 36) {
             score *= 0.4;
         }
+        // Neither is code, as long as there is somebody talking about it.
+        if from < to {
+            let here = &text[tokens[from].0.from..tokens[to - 1].0.to];
+            let odd = here.chars().filter(|c| "{}[]=;<>$|\\#~".contains(*c)).count();
+            if odd * 40 > here.chars().count() {
+                score *= 0.45;
+            }
+        }
         if best.as_ref().is_none_or(|b| score > b.0 + 1e-4) {
             best = Some((score, i, tokens, from, to));
         }
@@ -180,6 +188,14 @@ mod tests {
         assert_eq!(mark("The Café, in Paris.", &wanted(&["cafe", "paris"])), [p("The ", false), p("Café", true), p(", in ", false), p("Paris", true), p(".", false)]);
         assert_eq!(mark("uses Node.js here", &wanted(&["nodejs"])), [p("uses ", false), p("Node.js", true), p(" here", false)]);
         assert_eq!(mark("", &wanted(&["a"])), []);
+    }
+
+    #[test]
+    fn rather_words_than_code() {
+        let block = |text: &str| Block { heading: false, text: text.into() };
+        let blocks = vec![block("services.gnome.enable = true; services.gnome.games = [ ]; gnome.tour = false;"), block("You can have GNOME on your computer in a minute or two, and then it stays.")];
+        let page = Stored { url: String::new(), title: String::new(), site_name: String::new(), description: String::new(), blocks, pictures: vec![], trackers: 0, no_copy: false, no_lines: false };
+        assert_eq!(snippet(&page, &wanted(&["gnome"]))[0], p("You can have ", false));
     }
 
     #[test]

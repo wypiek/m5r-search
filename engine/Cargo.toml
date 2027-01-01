@@ -2,7 +2,7 @@
 name = "m5r-search"
 version = "1.0.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.91"
 description = "A search engine with its own crawler, its own index and its own opinion."
 license = "MIT"
 repository = "https://github.com/wypiek/m5r-search"

@@ -8,12 +8,15 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::Duration;
 use tokio::sync::Semaphore;
 use url::Url;
 
 const MOST: usize = 12 << 20;
 /// All small copies together. The oldest go first.
 const SHELF: u64 = 1 << 30;
+/// When to ask again for a picture that did not come.
+const AGAIN: Duration = Duration::from_secs(20 * 3600);
 
 pub struct Pictures {
     dir: PathBuf,
@@ -34,8 +37,11 @@ impl Pictures {
         let wide = if wide <= 160 { 160 } else if wide <= 480 { 480 } else { 1200 };
         let path = self.dir.join(format!("{:016x}-{wide}", text::hash(url)));
         if let Ok(b) = tokio::fs::read(&path).await {
-            ensure!(!b.is_empty(), "it did not work the last time either");
-            return Ok((b.clone(), kind_of(&b)));
+            if !b.is_empty() {
+                return Ok((b.clone(), kind_of(&b)));
+            }
+            let since = tokio::fs::metadata(&path).await?.modified()?.elapsed().unwrap_or_default();
+            ensure!(since > AGAIN, "it did not work the last time either");
         }
         let _slot = self.busy.acquire().await?;
         let made = self.make(url, wide).await;

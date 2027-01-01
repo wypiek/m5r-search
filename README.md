@@ -102,7 +102,7 @@ No search library, no model and no other search engine is asked. It is under sev
 
 ## Working on it
 
-Rust 1.88 and Node 22, or newer.
+Rust 1.91 and Node 22, or newer.
 
 ```sh
 cd engine && cargo run --release          # the engine on :8038

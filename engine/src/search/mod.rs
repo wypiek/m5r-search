@@ -687,6 +687,13 @@ impl Search {
             line.push((Scored { score, ..*b }, f));
         }
         line.sort_by(|a, b| b.0.score.total_cmp(&a.0.score));
+        // When only a few places know about it, all of what they know is worth a line of its own.
+        // Otherwise four more go under the first one, and what is left comes after everybody had a turn.
+        let few = line.len() < ask.per_page;
+        let under = |m: &[(Scored, Facts)]| if few { 0 } else { m.iter().skip(2).take(4).take_while(|x| x.0.score > m[0].0.score * 0.45).count() };
+        let mut left: Vec<(Scored, Facts)> = if crowded { from_site.values().flat_map(|m| m.iter().skip(2 + under(m)).copied()).collect() } else { vec![] };
+        left.sort_by(|a, b| b.0.score.total_cmp(&a.0.score).then(a.1.key.cmp(&b.1.key)));
+        line.extend(left);
         let from = ask.page * ask.per_page;
         answer.more = line.len() > from + ask.per_page;
         let mut shown = HashSet::new();
@@ -695,7 +702,7 @@ impl Search {
             let s = &view[b.segment];
             let Ok(page) = s.stored(b.doc) else { continue };
             let also = if crowded && shown.insert(f.site) {
-                from_site[&f.site].iter().skip(2).take(4).filter_map(|(b, f)| Some((view[b.segment].stored(b.doc).ok()?, f))).map(|(p, f)| Also { key: show_key(f.key), title: title_of(&p), url: p.url }).collect()
+                from_site[&f.site].iter().skip(2).take(under(&from_site[&f.site])).filter_map(|(b, f)| Some((view[b.segment].stored(b.doc).ok()?, f))).map(|(p, f)| Also { key: show_key(f.key), title: title_of(&p), url: p.url }).collect()
             } else {
                 vec![]
             };
@@ -953,7 +960,7 @@ fn related(titles: &[String], q: &Query) -> Vec<String> {
         let mut here = HashSet::new();
         for long in 1..=2 {
             for w in words.windows(long) {
-                let bad = |w: &String| text::is_small(w) || w.chars().count() < 3 || w.chars().all(|c| c.is_ascii_digit()) || same(w);
+                let bad = |w: &String| text::is_small(w) || ["com", "org", "net", "www"].contains(&w.as_str()) || w.chars().count() < 3 || w.chars().all(|c| c.is_ascii_digit()) || same(w);
                 if !w.iter().any(bad) {
                     here.insert(w.join(" "));
                 }
