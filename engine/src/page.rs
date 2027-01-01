@@ -87,7 +87,7 @@ impl Page {
         if let Ok(url) = Url::parse(&self.url) {
             self.key = address::key(&url);
             self.site = address::site(&url);
-            self.home = url.path() == "/" && url.query().is_none();
+            self.home = is_a_front_page(&url);
             self.depth = url.path_segments().map_or(0, |s| s.filter(|s| !s.is_empty()).count().min(20) as u8);
         }
         // The rest of a book is found by its beginning.
@@ -112,6 +112,14 @@ impl Page {
         self.quality = quality(&self, words.len());
         self
     }
+}
+
+/// `/`, and `/en` or `/pt-BR` of a site that speaks more than one language.
+fn is_a_front_page(url: &Url) -> bool {
+    let path = url.path().trim_matches('/');
+    let (lang, land) = path.split_once(['-', '_']).unwrap_or((path, "xx"));
+    let two = |t: &str| t.len() == 2 && t.chars().all(|c| c.is_ascii_alphabetic());
+    url.query().is_none() && (path.is_empty() || two(lang) && two(land) && lang.chars().all(|c| c.is_ascii_lowercase()))
 }
 
 /// What a page says besides its words: where it points to, and what it wants us to do.
@@ -500,6 +508,13 @@ mod tests {
       <div class="share-buttons">Tweet this</div><img src="dot.gif" width="1" height="1" alt="dot">
       <p>Salt.<br>Heat.</p><ul><li><a href="/a">One</a></li></ul></article></main>
       <footer>© us <a href="https://elsewhere.org/x" rel="nofollow">ad</a></footer><script>alert("no")</script></body></html>"#;
+
+    #[test]
+    fn front_pages() {
+        let is = |u: &str| is_a_front_page(&Url::parse(u).unwrap());
+        assert!(["https://a.example/", "https://a.example/en", "https://a.example/pt-BR/"].iter().all(|u| is(u)));
+        assert!(!["https://a.example/?p=2", "https://a.example/faq", "https://a.example/en/blog", "https://a.example/en-gbx"].iter().any(|u| is(u)));
+    }
 
     #[test]
     fn lists_say_little() {
