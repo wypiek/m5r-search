@@ -65,9 +65,9 @@ function Facts({ hit, className }: { hit: Hit; className?: string }) {
   )
 }
 
-const Out = ({ hit, className, children }: { hit: Hit; className?: string; children: ReactNode }) => {
+const Out = ({ hit, className, children, twice }: { hit: Hit; className?: string; children: ReactNode; /** Somebody who listens has heard this link already. */ twice?: boolean }) => {
   const newTab = usePrefs().newTab
-  return <a data-hit href={hit.url} rel="noreferrer noopener" target={newTab ? '_blank' : undefined} className={className}>{children}</a>
+  return <a data-hit {...(twice && { 'aria-hidden': true, tabIndex: -1 })} href={hit.url} rel="noreferrer noopener" target={newTab ? '_blank' : undefined} className={className}>{children}</a>
 }
 
 /** The first one, in the colour of whoever wrote it. */
@@ -126,7 +126,7 @@ export const Row = memo(function Row({ hit }: { hit: Hit }) {
           <Facts hit={hit} className="mt-2.5 text-quiet" />
           {hit.also.length > 0 && <Also hit={hit} className="mt-4" />}
         </div>
-        {photo && hit.picture && <Out hit={hit} className="mt-8 h-fit sm:mt-1"><Photo src={pictureOf(hit.picture, 480)} alt="" className="h-20 w-20 rounded-[20px] sm:h-28 sm:w-36 sm:rounded-3xl" onGone={() => setPhoto(false)} /></Out>}
+        {photo && hit.picture && <Out hit={hit} twice className="mt-8 h-fit sm:mt-1"><Photo src={pictureOf(hit.picture, 480)} alt="" className="h-20 w-20 rounded-[20px] sm:h-28 sm:w-36 sm:rounded-3xl" onGone={() => setPhoto(false)} /></Out>}
       </article>
     </Keepable>
   )

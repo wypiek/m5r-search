@@ -38,7 +38,7 @@ export function Knobs({ found, busy, className }: { found: Found | null; busy: b
                   aria-valuetext={wordFor(k.words, values[k.id])}
                   min={-5}
                   max={5}
-                  startAngle={-135}
+                  startAngle={-225}
                   sweepAngle={270}
                   showMarks={false}
                   value={Math.round(values[k.id] * 5)}

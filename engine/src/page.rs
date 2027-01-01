@@ -64,6 +64,9 @@ pub struct Stored {
     pub no_lines: bool,
 }
 
+/// So many bytes of text from one page: some forty thousand words.
+const MOST_TEXT: usize = 250_000;
+
 impl Page {
     pub fn stored(&self) -> Stored {
         Stored {
@@ -87,6 +90,16 @@ impl Page {
             self.home = url.path() == "/" && url.query().is_none();
             self.depth = url.path_segments().map_or(0, |s| s.filter(|s| !s.is_empty()).count().min(20) as u8);
         }
+        // The rest of a book is found by its beginning.
+        let mut room = MOST_TEXT;
+        self.blocks.retain_mut(|b| {
+            if b.text.len() > room {
+                let cut = b.text.floor_char_boundary(room);
+                b.text.truncate(b.text[..cut].rfind(' ').unwrap_or(cut));
+            }
+            room -= b.text.len().min(room);
+            !b.text.is_empty()
+        });
         let all: String = self.blocks.iter().map(|b| b.text.as_str()).collect::<Vec<_>>().join("\n");
         let words: Vec<&str> = all.split_whitespace().take(5000).collect();
         self.fingerprint = if words.len() < 20 { text::hash(&self.url) } else { text::fingerprint(&words) };
@@ -420,12 +433,33 @@ fn sounds_adult(title: &str, description: &str, words: &[&str]) -> bool {
     on_top >= 2 || (on_top >= 1 && inside * 60 > words.len().max(1)) || inside >= 6 && inside * 40 > words.len()
 }
 
+/// How much of a page is in sentences, from 0 to 1.
+fn told(page: &Page) -> f32 {
+    let (mut all, mut told) = (1, 0);
+    for b in page.blocks.iter().take(3000) {
+        let words: Vec<&str> = b.text.split_whitespace().take(3000).collect();
+        // Languages that do not put spaces between words have marks of their own, and are left in peace.
+        let wide = b.text.chars().take(200).any(|c| matches!(c, '。' | '、' | '，' | '।' | '።' | '។' | '\u{0e00}'..='\u{0e7f}'));
+        let ends = words.iter().filter(|w| w.trim_end_matches(['"', '”', '’', ')', '\'']).ends_with(['.', '!', '?', ':', ';', ',', '؟', '،'])).count();
+        all += words.len().max(1);
+        if wide || words.len() > 5 && ends * 40 >= words.len() {
+            told += words.len().max(1);
+        }
+    }
+    (told as f32 / all as f32).min(1.0)
+}
+
 /// How much there is to read, and how little is in the way.
 fn quality(page: &Page, words: usize) -> u8 {
     let long = (words as f32 / 400.0).min(1.0).sqrt();
     let mut q = 0.25 + 0.55 * long;
     if page.title.chars().count() >= 4 {
         q += 0.08;
+    }
+    // A long list of everything has every word in it and says nothing.
+    q -= 0.5 * (1.0 - told(page) * 2.0).max(0.0) * (words as f32 / 1500.0).min(1.0);
+    if page.title.starts_with("Index of /") {
+        q -= 0.4;
     }
     if !page.description.is_empty() {
         q += 0.06;
@@ -466,6 +500,15 @@ mod tests {
       <div class="share-buttons">Tweet this</div><img src="dot.gif" width="1" height="1" alt="dot">
       <p>Salt.<br>Heat.</p><ul><li><a href="/a">One</a></li></ul></article></main>
       <footer>© us <a href="https://elsewhere.org/x" rel="nofollow">ad</a></footer><script>alert("no")</script></body></html>"#;
+
+    #[test]
+    fn lists_say_little() {
+        let page = |text: String| Page { url: "https://a.example/x".into(), title: "Something".into(), blocks: vec![Block { heading: false, text }], ..Default::default() }.settle();
+        let (told, list) = (page("Bread is made of flour, water and time. Wait for it. ".repeat(400)), page("zsh-common optional shells zstd optional utils ".repeat(600)));
+        assert!(told.quality > list.quality + 80, "{} {}", told.quality, list.quality);
+        let book = page("word ".repeat(200_000));
+        assert!(book.blocks[0].text.len() <= MOST_TEXT && book.blocks[0].text.ends_with("word"));
+    }
 
     #[test]
     fn a_page_is_what_is_on_it() {

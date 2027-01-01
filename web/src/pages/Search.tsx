@@ -2,7 +2,7 @@ import { SlidersHorizontal, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { answer } from '../answers'
-import { type Found, type Hit, type Kind, search, type Seen } from '../api'
+import { type Found, type Hit, type Kind, search, type Seen, type Stats, useGet } from '../api'
 import { bang, ELSEWHERE } from '../elsewhere'
 import { go, To, usePlace } from '../go'
 import { cn, Room, sound, spring, StickerSheet, STICKERS, useMedia } from '../m5r'
@@ -250,12 +250,14 @@ const Around = ({ found, q, onAsk }: { found: Found | null; q: string; onAsk: (q
 
 function Nothing({ q, turned, kind }: { q: string; turned: boolean; kind: Kind }) {
   const words = q.split(/\s+/)
+  const { data: stats } = useGet<Stats>('/api/stats')
+  const young = stats && stats.pages < 300
   return (
     <div className="py-4" style={{ '--eye': 'var(--paper)' } as CSSProperties}>
       <Eyes look="sad" className="mb-9 w-44" />
       <h2 className="shout text-[clamp(56px,9vw,124px)]">Nothing</h2>
       <p className="mt-6 max-w-[520px] text-[19px] leading-[1.45]">
-        {kind === 'pictures' ? 'No picture we know is called that.' : 'We have not seen a page about that yet. We only know what we have been to ourselves.'}
+        {young ? `We have only just opened, and know ${some(stats.pages, 'page')} so far.${stats.crawling ? ' More are on their way in. Come back in a while.' : ''}` : kind === 'pictures' ? 'No picture we know is called that.' : 'We have not seen a page about that yet. We only know what we have been to ourselves.'}
       </p>
       <div className="mt-8 flex flex-wrap gap-2">
         {turned && <GlassButton size="lg" onClick={middle}>Knobs back to the middle</GlassButton>}

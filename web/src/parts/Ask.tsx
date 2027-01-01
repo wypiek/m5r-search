@@ -74,7 +74,7 @@ export function Ask({ text, onText, onAsk, autoFocus, busy, className, max, heig
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={() => take(s)}
                   onPointerMove={() => i !== at && at >= 0 && setAt(-1)}
-                  className={cn('loud flex w-full min-w-0 items-center gap-3 py-1.5 text-left text-[clamp(20px,2.4vw,30px)] transition-[opacity,transform] duration-200 ease-pop hover:translate-x-2 hover:opacity-100', i === at ? 'translate-x-2 opacity-100' : 'opacity-60')}
+                  className={cn('loud flex w-full min-w-0 items-center gap-3 py-1.5 text-left text-[clamp(20px,2.4vw,30px)] transition-[opacity,transform] duration-200 ease-pop hover:translate-x-2 hover:opacity-100', i === at ? 'translate-x-2 opacity-100' : 'opacity-75')}
                 >
                   {s.site && <Face face={faceFor(s.text)} size={34} on="room" />}
                   <span className="truncate pb-1">{s.text}</span>

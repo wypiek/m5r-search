@@ -99,9 +99,15 @@ pub fn snippet(page: &Stored, wanted: &Wanted) -> Vec<Piece> {
     let mut best: Option<(f32, usize, Vec<(Token, Option<usize>)>, usize, usize)> = None;
     // What the page says about itself is usually written better than what is in the middle of it.
     let texts: Vec<&str> = std::iter::once(page.description.as_str()).chain(page.blocks.iter().filter(|b| !b.heading).map(|b| b.text.as_str())).collect();
+    let mut read = 0;
     for (i, text) in texts.iter().enumerate().take(600) {
         if text.len() < 2 {
             continue;
+        }
+        // Somewhere it has to end, and sooner when there is a good place already.
+        read += text.len();
+        if best.as_ref().is_some_and(|b| read > 200_000 || read > 30_000 && b.0 > worth) {
+            break;
         }
         let tokens = find(text, wanted);
         let (from, to, mut score) = best_window(&tokens, &wanted.worth);

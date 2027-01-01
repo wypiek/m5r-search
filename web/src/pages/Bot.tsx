@@ -5,7 +5,7 @@ import { Eyes } from '../parts/Logo'
 import { Sheet } from '../parts/Sheet'
 import { Top } from '../parts/Top'
 
-const Code = ({ children }: { children: string }) => <pre className="my-5 overflow-x-auto rounded-3xl bg-soft px-6 py-5 text-[16px] leading-[1.6]" style={{ fontFamily: 'ui-monospace, monospace' }}>{children}</pre>
+const Code = ({ children }: { children: string }) => <pre tabIndex={0} className="my-5 overflow-x-auto rounded-3xl bg-soft px-6 py-5 text-[16px] leading-[1.6]" style={{ fontFamily: 'ui-monospace, monospace' }}>{children}</pre>
 
 /** For people who found us in the log of their server. */
 export function Bot() {

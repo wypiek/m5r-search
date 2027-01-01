@@ -88,6 +88,8 @@ pub fn routes(app: Arc<App>) -> Router {
         .route("/opensearch.xml", get(opensearch))
         .route("/robots.txt", get(|| async { "User-agent: *\nDisallow: /search\nDisallow: /api\nDisallow: /pic\nDisallow: /read\nDisallow: /lite\n" }))
         .route("/lite", get(lite))
+        // What the site is made of is there or it is not. Everything else is a page, and the site knows which.
+        .nest_service("/assets", ServeDir::new(app.config.web.join("assets")).precompressed_br().precompressed_gzip())
         .fallback_service(site)
         .layer(from_fn_with_state(app.clone(), at_the_door))
         .layer(CompressionLayer::new())
