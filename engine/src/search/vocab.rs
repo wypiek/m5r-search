@@ -111,7 +111,7 @@ pub fn name_of<'a>(title: &'a str, site_name: &str, site: &str, home: bool) -> &
     let (named, label) = (squeeze(site_name), squeeze(site.rsplit('.').nth(1).unwrap_or(site)));
     let is_site = |p: &str| {
         let p = squeeze(p);
-        !p.is_empty() && (p == named || p.contains(&label) && label.len() > 2)
+        !p.is_empty() && (p == named || label.len() > 2 && p.contains(&label) && p.len() <= label.len() + 5 && !p.contains(|c: char| c.is_ascii_digit()))
     };
     if home { parts.first() } else { parts.iter().find(|p| !is_site(p)).or(parts.first()) }.copied().unwrap_or(title)
 }
@@ -330,6 +330,7 @@ mod tests {
     fn names() {
         assert_eq!(name_of("How to bake | The Bread Site", "The Bread Site", "bread.example", false), "How to bake");
         assert_eq!(name_of("Node.js — Run JavaScript Everywhere", "", "nodejs.org", true), "Node.js");
+        assert_eq!(name_of("Node.js — Node.js 26.1 (LTS)", "", "nodejs.org", false), "Node.js 26.1 (LTS)");
         assert_eq!(name_of("Ubuntu - Install", "", "ubuntu.com", false), "Install");
     }
 }

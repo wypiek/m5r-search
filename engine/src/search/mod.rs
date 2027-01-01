@@ -688,7 +688,7 @@ impl Search {
         let from = ask.page * ask.per_page;
         answer.more = line.len() > from + ask.per_page;
         let mut shown = HashSet::new();
-        let titles: Vec<String> = line.iter().take(24).filter_map(|(b, _)| Some(view[b.segment].stored(b.doc).ok()?.title)).collect();
+        let titles: Vec<String> = line.iter().take(24).filter_map(|(b, _)| Some(short_title(&view[b.segment].stored(b.doc).ok()?))).collect();
         for (b, f) in line.iter().skip(from).take(ask.per_page) {
             let s = &view[b.segment];
             let Ok(page) = s.stored(b.doc) else { continue };

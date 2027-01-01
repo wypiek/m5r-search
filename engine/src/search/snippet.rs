@@ -112,6 +112,10 @@ pub fn snippet(page: &Stored, wanted: &Wanted) -> Vec<Piece> {
         if tokens.len() < 7 {
             score *= 0.5;
         }
+        // Checksums and keys are nothing to read.
+        if tokens[from..to].iter().any(|t| t.0.word.len() > 36) {
+            score *= 0.4;
+        }
         if best.as_ref().is_none_or(|b| score > b.0 + 1e-4) {
             best = Some((score, i, tokens, from, to));
         }

@@ -109,11 +109,16 @@ impl Crawler {
         let _ = self.events.send(event);
     }
 
-    /// Reads the list of places to begin with.
+    /// Reads the list of places to begin with. A minus in front makes it a place to stay away from.
     pub fn read_seeds(&self, file: &Path) -> Result<usize> {
         let text = std::fs::read_to_string(file)?;
-        let urls: Vec<Url> = text.lines().map(|l| l.split(" #").next().unwrap_or("").trim()).filter(|l| !l.is_empty() && !l.starts_with('#')).filter_map(parse).collect();
-        self.store.begin(&urls)
+        let lines: Vec<&str> = text.lines().map(|l| l.split(" #").next().unwrap_or("").trim()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+        let avoid = lines.iter().filter_map(|l| l.strip_prefix('-')).map(|l| l.trim().trim_start_matches("www.").trim_end_matches('/').to_lowercase()).collect();
+        let gone = self.store.set_avoid(avoid)?;
+        if !gone.is_empty() {
+            self.index.remove(gone);
+        }
+        self.store.begin(&lines.iter().filter(|l| !l.starts_with('-')).filter_map(|l| parse(l)).collect::<Vec<_>>())
     }
 
     pub async fn run(self: Arc<Self>) {
@@ -305,7 +310,7 @@ impl Crawler {
         let foreign = !self.config.langs.is_empty() && !page.lang.is_empty() && !self.config.langs.contains(&page.lang);
         let words: usize = page.blocks.iter().map(|b| b.text.split_whitespace().count()).sum();
         let empty = page.title.is_empty() && words < 30 || words < 5 && page.description.is_empty();
-        let keep = !found.no_index && !foreign && !empty;
+        let keep = !found.no_index && !foreign && !empty && !is_a_door(&page.title, words);
         let is = text::hash(&format!("{}\n{}\n{}", page.title, page.description, page.blocks.iter().map(|b| b.text.as_str()).collect::<Vec<_>>().join("\n")));
         let same = is == job.was && job.in_index;
         let what = match (keep, same, job.in_index) {
@@ -360,6 +365,13 @@ impl Crawler {
         let n = heard.len();
         Ok(("list", format!("{n} pages"), Outcome::Read { etag, modified, is: text::hash(&text), indexed: true, heard, points_to: vec![] }))
     }
+}
+
+/// “Are you a robot?” Yes, and this is not what we came for.
+fn is_a_door(title: &str, words: usize) -> bool {
+    const DOORS: &[&str] = &["client challenge", "just a moment", "attention required", "access denied", "are you a robot", "verify you are human", "security check", "robot check", "pardon our interruption", "please wait", "checking your browser", "403 forbidden", "404 not found", "page not found", "not found", "error", "redirecting", "loading"];
+    let title = title.trim().trim_end_matches(['.', '…', '!', '?']).to_lowercase();
+    words < 150 && DOORS.iter().any(|d| title == *d || d.len() > 11 && title.starts_with(d))
 }
 
 /// How much we want to see a page before we have seen it, judged by its address.

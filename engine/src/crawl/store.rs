@@ -101,6 +101,8 @@ struct Counts {
 pub struct Store {
     db: Mutex<Connection>,
     blocked: Mutex<HashSet<String>>,
+    /// From the list of seeds: `example.com`, or `*.example.com` for everything under it.
+    avoid: Mutex<Vec<String>>,
     counts: Counts,
     max_pages: u64,
     per_site: u64,
@@ -165,7 +167,7 @@ impl Store {
         // Nobody is out there any more after a restart.
         db.execute("UPDATE hosts SET busy = 0 WHERE busy != 0", [])?;
         let blocked = db.prepare("SELECT site FROM blocked")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
-        let store = Self { db: Mutex::new(db), blocked: Mutex::new(blocked), counts: Counts::default(), max_pages: config.max_pages, per_site: config.pages_per_site, hops: config.hops, allow_private: config.allow_private };
+        let store = Self { db: Mutex::new(db), blocked: Mutex::new(blocked), avoid: Default::default(), counts: Counts::default(), max_pages: config.max_pages, per_site: config.pages_per_site, hops: config.hops, allow_private: config.allow_private };
         store.count()?;
         Ok(store)
     }
@@ -371,7 +373,7 @@ impl Store {
     fn host(&self, tx: &Transaction, url: &Url, from_site: &str, from_hops: u32) -> Result<Option<i64>> {
         let origin = origin(url);
         let site = address::site(url);
-        if self.blocked.lock().contains(&site) {
+        if self.unwanted(&site) {
             return Ok(None);
         }
         let root = root_of(&site);
@@ -526,21 +528,41 @@ impl Store {
         Ok(host.is_some())
     }
 
+    fn unwanted(&self, site: &str) -> bool {
+        self.blocked.lock().contains(site) || self.avoid.lock().iter().any(|a| a.strip_prefix('*').map_or(a == site, |end| site.ends_with(end)))
+    }
+
+    /// Sites to leave alone from now on. Gives back the keys of pages that have to go.
+    pub fn set_avoid(&self, avoid: Vec<String>) -> Result<Vec<u64>> {
+        *self.avoid.lock() = avoid;
+        let sites: Vec<String> = self.db.lock().prepare("SELECT DISTINCT site FROM hosts")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        let mut keys = vec![];
+        for site in sites.iter().filter(|s| self.unwanted(s)) {
+            keys.extend(self.forget(site)?);
+        }
+        if !keys.is_empty() {
+            self.count()?;
+        }
+        Ok(keys)
+    }
+
     /// Everything of a site out, and never again. Gives back the keys of its pages.
     pub fn block(&self, site: &str) -> Result<Vec<u64>> {
-        let keys = {
-            let mut db = self.db.lock();
-            let tx = db.transaction()?;
-            let keys: Vec<u64> = tx.prepare("SELECT key FROM pages WHERE host IN (SELECT id FROM hosts WHERE site = ?)")?.query_map([site], |r| r.get::<_, i64>(0).map(|k| k as u64))?.collect::<Result<_, _>>()?;
-            tx.execute("DELETE FROM pages WHERE host IN (SELECT id FROM hosts WHERE site = ?)", [site])?;
-            tx.execute("DELETE FROM hosts WHERE site = ?", [site])?;
-            tx.execute("DELETE FROM called WHERE site = ?", [site])?;
-            tx.execute("INSERT OR IGNORE INTO blocked VALUES (?)", [site])?;
-            tx.commit()?;
-            self.blocked.lock().insert(site.into());
-            keys
-        };
+        let keys = self.forget(site)?;
+        self.db.lock().execute("INSERT OR IGNORE INTO blocked VALUES (?)", [site])?;
+        self.blocked.lock().insert(site.into());
         self.count()?;
+        Ok(keys)
+    }
+
+    fn forget(&self, site: &str) -> Result<Vec<u64>> {
+        let mut db = self.db.lock();
+        let tx = db.transaction()?;
+        let keys: Vec<u64> = tx.prepare("SELECT key FROM pages WHERE host IN (SELECT id FROM hosts WHERE site = ?)")?.query_map([site], |r| r.get::<_, i64>(0).map(|k| k as u64))?.collect::<Result<_, _>>()?;
+        tx.execute("DELETE FROM pages WHERE host IN (SELECT id FROM hosts WHERE site = ?)", [site])?;
+        tx.execute("DELETE FROM hosts WHERE site = ?", [site])?;
+        tx.execute("DELETE FROM called WHERE site = ?", [site])?;
+        tx.commit()?;
         Ok(keys)
     }
 
@@ -678,6 +700,14 @@ mod tests {
         s.finish(read(job, vec![heard("https://b.example/again")])).unwrap();
         assert_eq!(s.heard_of(), 1);
         assert_eq!(s.begin(&[u("https://b.example/")]).unwrap(), 1);
+    }
+
+    #[test]
+    fn places_to_avoid() {
+        let (s, _dir) = store(3, 10);
+        s.begin(&[u("https://a.example/"), u("https://x.b.example/"), u("https://b.example/")]).unwrap();
+        assert_eq!(s.set_avoid(vec!["*.b.example".into()]).unwrap().len(), 1);
+        assert_eq!((s.sites(), s.begin(&[u("https://y.b.example/")]).unwrap()), (2, 0));
     }
 
     #[test]
