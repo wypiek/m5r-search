@@ -2,7 +2,7 @@ import { type CSSProperties, useSyncExternalStore } from 'react'
 import type { Found, Knobs as Values } from '../api'
 import { buzz, cn, Hardware, sound } from '../m5r'
 import { LCDDisplay, Panel, RotarySwitch } from '../m5r/hardware'
-import { count } from '../words'
+import { count, digits } from '../words'
 
 // They stay where they were left until the page is closed.
 const MIDDLE: Values = { fresh: 0, famous: 0, exact: 0 }
@@ -28,7 +28,7 @@ export function Knobs({ found, busy, className }: { found: Found | null; busy: b
     <Hardware className={cn('w-full', className)}>
       <Panel screws className="w-full rounded-[30px]" style={{ '--analog-panel-screw-safe-inline': '30px', '--analog-panel-screw-safe-block': '46px' } as CSSProperties}>
         <div className="flex flex-col gap-8">
-          <LCDDisplay align="left" aria-live="polite" value={busy && !found ? '····' : count(shown)} label={shown === 1 ? 'page' : 'pages'} size="lg" units={found && !busy ? `${found.took < 10 ? found.took.toFixed(1) : Math.round(found.took)} ms` : ' '} className="w-full *:w-full" />
+          <LCDDisplay align="left" aria-live="polite" value={busy && !found ? '····' : count(shown)} valueClassName={digits(count(shown))} label={shown === 1 ? 'page' : 'pages'} size="lg" units={found && !busy ? `${found.took < 10 ? found.took.toFixed(1) : Math.round(found.took)} ms` : ' '} className="w-full *:w-full" />
           <div className="-mx-2 grid grid-cols-3">
             {KNOBS.map((k) => (
               <div key={k.id} className="flex flex-col items-center gap-3 text-center">

@@ -42,6 +42,8 @@ export const bytes = (n: number) => {
   const value = n / [1e3, 1e6, 1e9][step]
   return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${['kB', 'MB', 'GB'][step]}`
 }
+/** A long number gets smaller digits, so that there is room beside it on a display. */
+export const digits = (value: string) => (value.length > 7 ? 'text-[25px] tracking-[0.03em] max-[359px]:text-[17px] max-[359px]:tracking-normal' : value.length > 5 ? 'text-[31px] tracking-[0.06em] max-[359px]:text-[20px] max-[359px]:tracking-normal' : value.length > 4 ? 'tracking-[0.08em]' : undefined)
 /** example.com › bread › rye */
 export function trail(url: string) {
   try {

@@ -16,10 +16,11 @@ const PLACES = [
 export function Top({ look, children }: { look?: Look; children?: ReactNode }) {
   const { path } = usePlace()
   const phone = useMedia('(max-width: 639px)')
+  const small = useMedia('(max-width: 359px)')
   const kept = usePrefs().kept.length
   return (
-    <header className="flex h-20 shrink-0 items-center gap-3 px-5 sm:px-8">
-      <To to="/" className="rounded-xl" aria-label="m5r-search, to the front page"><Logo look={look} size={phone ? 19 : 26} /></To>
+    <header className="flex h-20 shrink-0 items-center gap-3 px-5 max-[359px]:gap-1 max-[359px]:px-4 sm:px-8">
+      <To to="/" className="rounded-xl" aria-label="m5r-search, to the front page"><Logo look={look} size={small ? 15 : phone ? 19 : 26} /></To>
       <div className="min-w-0 flex-1">{children}</div>
       <nav className="flex gap-1.5 sm:gap-2">
         {PLACES.map((p) => (

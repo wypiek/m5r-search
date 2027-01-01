@@ -7,7 +7,7 @@ import { GlassButton, GlassInput } from '../m5r/glass'
 import { LCDDisplay, Meter, Panel, Switch } from '../m5r/hardware'
 import { Top } from '../parts/Top'
 import { usePrefs } from '../prefs'
-import { bytes, count, some } from '../words'
+import { bytes, count, digits, some } from '../words'
 
 const FEELS: Record<Visit['what'], { mood?: Mood; say: string }> = {
   new: { mood: 'wow', say: 'Never seen before' },
@@ -82,9 +82,9 @@ export function Crawl() {
   return (
     <Room tone="pitch" className="flex min-h-dvh flex-col overflow-x-clip">
       <Top look={quiet ? 'asleep' : 'looking'} />
-      <main className="grid flex-1 content-start gap-x-16 gap-y-14 px-5 pt-4 pb-20 sm:px-8 min-[1000px]:grid-cols-[minmax(0,1fr)_380px]">
+      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-x-16 gap-y-14 px-5 pt-4 pb-20 sm:px-8 min-[1000px]:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
-          <h1 className="shout text-[clamp(54px,10vw,160px)]">{quiet ? 'Asleep' : 'Out there'}</h1>
+          <h1 className="shout text-[clamp(40px,13vw,54px)] sm:text-[clamp(54px,10vw,160px)]">{quiet ? 'Asleep' : 'Out there'}</h1>
           <div className="mt-8 flex min-h-24 max-w-[760px] flex-col justify-start">
             <AnimatePresence mode="popLayout" initial={false}>
               {latest && !quiet && (
@@ -115,7 +115,7 @@ export function Crawl() {
           <Hardware className="w-full">
             <Panel screws className="w-full rounded-[30px]" style={{ '--analog-panel-screw-safe-inline': '32px', '--analog-panel-screw-safe-block': '46px' } as CSSProperties}>
               <div className="flex flex-col gap-7">
-                <LCDDisplay align="left" value={s ? count(s.pages) : '····'} label="Pages" size="lg" className="w-full *:w-full" units={s ? bytes(s.bytes) : ' '} />
+                <LCDDisplay align="left" value={s ? count(s.pages) : '····'} valueClassName={digits(s ? count(s.pages) : '')} label="Pages" size="lg" className="w-full *:w-full" units={s ? bytes(s.bytes) : ' '} />
                 <div>
                   <Meter value={Math.min(pace, top)} min={0} max={top} ballistics="vu" orientation="horizontal" variant="display" tone="success" segments={26} aria-label="Visits a minute" className="w-full" />
                   <p className="say mt-3 text-[14px] text-white">{some(pace, 'visit')} a minute</p>
