@@ -340,7 +340,7 @@ impl Taste {
         };
         let lang = if self.only_lang.is_some() || f.lang == 0 || self.langs.is_empty() || self.langs.contains(&f.lang) { 1.0 } else { 0.45 };
         let site = if self.more.contains(&f.site) { 1.9 } else if self.less.contains(&f.site) { 0.35 } else { 1.0 };
-        (0.45 + 0.75 * f.quality as f32 / 255.0) * known.max(0.05) * age.max(0.05) * lang * site * (1.0 - 0.02 * f.depth.min(8) as f32)
+        (0.3 + 0.9 * f.quality as f32 / 255.0) * known.max(0.05) * age.max(0.05) * lang * site * (1.0 - 0.02 * f.depth.min(8) as f32)
     }
 }
 
@@ -639,8 +639,10 @@ impl Search {
             places.sort_unstable();
             places.dedup();
             let near = closeness(&places, &parts, big);
-            let title_is_it = in_title > 0.99 && f.title as u32 <= words + 1;
-            let mut by = 1.0 + 0.3 * near.0 + 0.5 * near.1 + 0.55 * in_title + if title_is_it { 0.5 } else { 0.0 };
+            // It is called just that, or nearly.
+            let in_name = parts.iter().enumerate().all(|(i, p)| p.small || places.iter().take_while(|x| x.0 < f.title as u32).any(|x| x.1 == i));
+            let called = if !in_name { 0.0 } else if f.title as u32 <= words { 1.1 } else if f.title as u32 == words + 1 { 0.35 } else { 0.0 };
+            let mut by = 1.0 + 0.3 * near.0 + 0.5 * near.1 + 0.55 * in_title + called;
             // The front door of the place that is called like this.
             if in_address && f.flags & HOME != 0 {
                 by *= 2.6;

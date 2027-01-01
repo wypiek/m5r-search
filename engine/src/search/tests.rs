@@ -64,6 +64,16 @@ fn the_right_page_is_on_top() {
 }
 
 #[test]
+fn called_just_that() {
+    let w = web(vec![
+        page("https://forum.example/t/1", "Steam does not start since the update of steam", &format!("Steam, steam, steam. {LONG}")),
+        page("https://wiki.example/steam", "The Wiki - Steam", &format!("A shop for games. {LONG}")),
+        page("https://wiki.example/other", "The Wiki - Other things", &format!("No steam in here. {LONG}")),
+    ]);
+    assert_eq!(w.urls("steam")[0], "https://wiki.example/steam");
+}
+
+#[test]
 fn words_have_relatives_unless_somebody_insists() {
     let w = bakery();
     assert!(w.urls("baked").contains(&"https://bread.example/sourdough".into()));

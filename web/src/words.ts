@@ -2,10 +2,10 @@ import { TONES, type ToneName } from './m5r'
 
 const SMALL = new Set('a an and are as at be by for from how i in is it my of on or that the this to was what when where who why will with you your do does can best der die das und le la les el los de'.split(' '))
 
-/** Every question has its colour, and always the same one. Small words do not change it, so it settles while somebody types. */
+/** Every question has its colour, and always the same one. It comes from how its first real word begins, so it has settled before somebody is done typing. */
 export function toneFor(text: string): ToneName {
-  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !SMALL.has(w))
-  const word = words.sort((a, b) => b.length - a.length)[0]
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const word = (words.find((w) => !SMALL.has(w)) ?? '').slice(0, 3)
   if (!word) return 'lemon'
   let n = 2166136261
   for (const c of word) n = Math.imul(n ^ c.codePointAt(0)!, 16777619)

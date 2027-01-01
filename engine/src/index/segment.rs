@@ -104,11 +104,19 @@ impl Builder {
     pub fn add(&mut self, page: &Page) -> Result<()> {
         let doc = self.facts.len() as u32;
         let mut here: HashMap<String, (Counts, Vec<u32>)> = HashMap::new();
+        // What the page is called comes first and the name of its site after it, whichever way round they were.
+        // The site says nothing about this page more than about all the others there.
+        let name = crate::search::vocab::name_of(&page.title, &page.site_name, &page.site, page.home);
+        let whole = if page.title.starts_with(name) { page.title.clone() } else { format!("{name} | {}", page.title.replacen(name, "", 1)) };
         let mut title = 0;
-        text::tokens(&page.title, |t| {
-            title = title.max(t.at + 1);
+        text::tokens(name, |t| title = title.max(t.at + 1));
+        text::tokens(&whole, |t| {
             let e = here.entry(t.word).or_default();
-            e.0.title = e.0.title.saturating_add(1);
+            if t.at < title {
+                e.0.title = e.0.title.saturating_add(1);
+            } else {
+                e.0.heading = e.0.heading.saturating_add(1);
+            }
             if t.at < BODY - 10 {
                 e.1.push(t.at);
             }

@@ -106,14 +106,20 @@ fn share(s: &Segment) -> Share {
     all
 }
 
+const AROUND_A_NAME: &[&str] = &[
+    "the", "official", "wiki", "blog", "blogs", "docs", "documentation", "site", "website", "home", "homepage", "news", "community", "forum", "forums", "hub", "help", "support", "center", "developers", "com", "org", "net", "io", "dev", "de", "co", "uk",
+];
+
 /// “How to bake | The Bread Site” is called “How to bake”.
 pub fn name_of<'a>(title: &'a str, site_name: &str, site: &str, home: bool) -> &'a str {
     let parts: Vec<&str> = [" | ", " - ", " — ", " – ", " · ", " • ", " :: ", " » "].iter().find_map(|s| title.contains(s).then(|| title.split(s).map(str::trim).filter(|p| !p.is_empty()).collect())).unwrap_or_else(|| vec![title]);
     let squeeze = |t: &str| text::words(t).concat();
     let (named, label) = (squeeze(site_name), squeeze(site.rsplit('.').nth(1).unwrap_or(site)));
+    // “The Official NixOS Wiki” is still only NixOS. “Rye bread” is not bread.example.
     let is_site = |p: &str| {
-        let p = squeeze(p);
-        !p.is_empty() && (p == named || label.len() > 2 && p.contains(&label) && p.len() <= label.len() + 5 && !p.contains(|c: char| c.is_ascii_digit()))
+        let bare = text::words(p).into_iter().filter(|w| !AROUND_A_NAME.contains(&w.as_str())).collect::<String>();
+        let whole = squeeze(p);
+        !whole.is_empty() && (whole == named || bare == label || whole.trim_start_matches("the") == label)
     };
     if home { parts.first() } else { parts.iter().find(|p| !is_site(p)).or(parts.first()) }.copied().unwrap_or(title)
 }
@@ -340,5 +346,7 @@ mod tests {
         assert_eq!(name_of("Node.js — Run JavaScript Everywhere", "", "nodejs.org", true), "Node.js");
         assert_eq!(name_of("Node.js — Node.js 26.1 (LTS)", "", "nodejs.org", false), "Node.js 26.1 (LTS)");
         assert_eq!(name_of("Ubuntu - Install", "", "ubuntu.com", false), "Install");
+        assert_eq!(name_of("Rye bread | The Bread Site", "", "bread.example", false), "Rye bread");
+        assert_eq!(name_of("Official NixOS Wiki - Steam", "", "wiki.nixos.org", false), "Steam");
     }
 }

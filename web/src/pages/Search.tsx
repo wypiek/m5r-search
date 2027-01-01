@@ -271,7 +271,7 @@ function Nothing({ q, turned, kind }: { q: string; turned: boolean; kind: Kind }
 }
 
 const Waiting = () => (
-  <div role="status" aria-label="Looking" className="flex animate-pulse flex-col gap-10">
+  <div role="status" aria-label="Looking" className="waiting flex flex-col gap-10">
     <div className="h-64 rounded-card bg-soft" />
     {[0, 1, 2].map((i) => <div key={i} className="flex gap-5"><div className="size-13 shrink-0 rounded-full bg-soft" /><div className="h-24 flex-1 rounded-[28px] bg-soft" /></div>)}
   </div>

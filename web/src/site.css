@@ -15,3 +15,7 @@ mark { background: none; color: inherit; font-weight: 850; }
 /* The eyes in the name, when they are out looking. */
 .eyes-looking { animation: looking 1.1s infinite cubic-bezier(.7, 0, .3, 1); }
 @keyframes looking { 0%, 18% { transform: translate(-28px, 0); } 40%, 62% { transform: translate(28px, 0); } 78% { transform: translate(6px, -12px); } 92%, 100% { transform: translate(-28px, 0); } }
+
+/* Most answers are quicker than an eye. Only when one is not, there is something to look at. */
+.waiting { animation: waiting 1.6s .3s infinite alternate ease-in-out backwards; }
+@keyframes waiting { from { opacity: 0; } 30% { opacity: 1; } to { opacity: .45; } }
