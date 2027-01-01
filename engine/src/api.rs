@@ -244,7 +244,7 @@ async fn page(State(app): Shared, Path(key): Path<String>) -> Response {
         Ok(Some((p, f, weight))) => {
             let pictures: Vec<_> = p.pictures.iter().enumerate().map(|(n, p)| search::picture_of(key, n, p)).collect();
             Json(json!({
-                "key": search::show_key(key), "url": p.url, "site": search::site_of(&p.url), "siteName": p.site_name, "title": p.title,
+                "key": search::show_key(key), "url": p.url, "site": search::site_of(&p.url), "siteName": p.site_name, "title": search::title_of(&p),
                 "description": if p.no_lines { "" } else { &p.description },
                 "blocks": if p.no_copy { vec![] } else { p.blocks }, "noCopy": p.no_copy, "pictures": pictures, "trackers": p.trackers,
                 "published": f.published, "fetched": f.fetched, "words": f.words, "fame": weight as u32 * 100 / 255,
@@ -260,7 +260,7 @@ async fn somewhere(State(app): Shared, Query(asked): Query<Asked>) -> Response {
     match work(&app, move |app| app.search.somewhere(seed, asked.safe != "0")).await {
         Err(e) => e,
         Ok(None) => oops(StatusCode::NOT_FOUND, "There is nowhere to go yet."),
-        Ok(Some((p, f))) => Json(json!({ "key": search::show_key(f.key), "url": p.url, "site": search::site_of(&p.url), "title": p.title, "description": p.description, "picture": p.pictures.first().map(|x| search::picture_of(f.key, 0, x)) })).into_response(),
+        Ok(Some((p, f))) => Json(json!({ "key": search::show_key(f.key), "url": p.url, "site": search::site_of(&p.url), "title": search::title_of(&p), "description": p.description, "picture": p.pictures.first().map(|x| search::picture_of(f.key, 0, x)) })).into_response(),
     }
 }
 
@@ -274,7 +274,7 @@ async fn site(State(app): Shared, Path(name): Path<String>) -> Response {
         }
         let one = |(s, d, f, w): &(Arc<crate::index::segment::Segment>, u32, crate::index::segment::Facts, u8)| {
             let p = s.stored(*d).ok()?;
-            Some(json!({ "key": search::show_key(f.key), "url": p.url, "title": p.title, "published": f.published, "fetched": f.fetched, "fame": *w as u32 * 100 / 255,
+            Some(json!({ "key": search::show_key(f.key), "url": p.url, "title": search::title_of(&p), "published": f.published, "fetched": f.fetched, "fame": *w as u32 * 100 / 255,
                 "picture": p.pictures.first().map(|x| search::picture_of(f.key, 0, x)) }))
         };
         all.sort_by_key(|p| std::cmp::Reverse((p.2.flags & crate::index::segment::HOME != 0, p.3, p.2.quality)));
@@ -346,6 +346,10 @@ async fn picture(State(app): Shared, Path((key, n)): Path<(String, usize)>, Quer
     let Some(key) = search::read_key(&key) else { return none() };
     let url = app.search.page(key).and_then(|(p, ..)| p.pictures.get(n).map(|p| p.url.clone()));
     let Some(url) = url else { return none() };
+    // A place to avoid is avoided for its pictures too.
+    if url::Url::parse(&url).is_ok_and(|u| app.crawler.store.unwanted(&crawl::address::site(&u))) {
+        return none();
+    }
     match app.pictures.get(&url, width.w).await {
         Ok((b, kind)) => ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "public, max-age=604800")], b).into_response(),
         Err(_) => none(),

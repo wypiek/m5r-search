@@ -54,7 +54,7 @@ impl Config {
             host: get("HOST").unwrap_or("127.0.0.1".into()),
             data: get("DATA").unwrap_or("data".into()).into(),
             web: get("WEB").unwrap_or("../web/dist".into()).into(),
-            seeds: get("SEEDS").unwrap_or("../seeds.txt".into()).into(),
+            seeds: get("SEEDS").unwrap_or("../seeds/sites.txt".into()).into(),
             crawl: on("CRAWL", true),
             max_pages: number("MAX_PAGES", 250_000),
             pages_per_site: number("PAGES_PER_SITE", 5_000).max(1),

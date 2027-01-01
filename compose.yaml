@@ -1,0 +1,35 @@
+# The engine and its site. Caddy is not in here on purpose: it is the one on this machine that answers
+# to the world (see Caddyfile), and nothing below is reachable from outside without it.
+name: m5r-search
+
+services:
+  search:
+    build: .
+    image: m5r-search
+    restart: unless-stopped
+    init: true
+    environment:
+      # How the crawler says who it is, so that people can reach you about it.
+      CONTACT: ${CONTACT:-https://${SITE:-localhost}/bot}
+      ADMIN_KEY: ${ADMIN_KEY:-}
+      CRAWL: ${CRAWL:-on}
+      HOPS: ${HOPS:-2}
+      MAX_PAGES: ${MAX_PAGES:-250000}
+      PAGES_PER_SITE: ${PAGES_PER_SITE:-5000}
+      DELAY: ${DELAY:-1}
+      WORKERS: ${WORKERS:-24}
+      LANGS: ${LANGS:-}
+      PER_MINUTE: ${PER_MINUTE:-240}
+    ports:
+      - 127.0.0.1:${APP_PORT:-8038}:8038
+    volumes:
+      - index:/data
+      # Read again while it runs, whenever you change it.
+      - ./seeds:/app/seeds:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  index:

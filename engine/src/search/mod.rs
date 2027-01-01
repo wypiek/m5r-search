@@ -688,12 +688,12 @@ impl Search {
         let from = ask.page * ask.per_page;
         answer.more = line.len() > from + ask.per_page;
         let mut shown = HashSet::new();
-        let titles: Vec<String> = line.iter().take(24).filter_map(|(b, _)| Some(short_title(&view[b.segment].stored(b.doc).ok()?))).collect();
+        let titles: Vec<String> = line.iter().take(24).filter_map(|(b, _)| Some(title_of(&view[b.segment].stored(b.doc).ok()?))).collect();
         for (b, f) in line.iter().skip(from).take(ask.per_page) {
             let s = &view[b.segment];
             let Ok(page) = s.stored(b.doc) else { continue };
             let also = if crowded && shown.insert(f.site) {
-                from_site[&f.site].iter().skip(2).take(4).filter_map(|(b, f)| Some((view[b.segment].stored(b.doc).ok()?, f))).map(|(p, f)| Also { key: show_key(f.key), title: short_title(&p), url: p.url }).collect()
+                from_site[&f.site].iter().skip(2).take(4).filter_map(|(b, f)| Some((view[b.segment].stored(b.doc).ok()?, f))).map(|(p, f)| Also { key: show_key(f.key), title: title_of(&p), url: p.url }).collect()
             } else {
                 vec![]
             };
@@ -715,7 +715,7 @@ impl Search {
             let s = &view[b.segment];
             let f = s.facts(b.doc);
             let Ok(page) = s.stored(b.doc) else { continue };
-            let title = short_title(&page);
+            let title = title_of(&page);
             for (n, p) in page.pictures.iter().enumerate() {
                 let mut has: HashSet<usize> = HashSet::new();
                 text::tokens(&p.alt, |t| has.extend(wanted.words.get(&t.word).copied()));
@@ -904,7 +904,8 @@ pub fn site_of(url: &str) -> String {
     url::Url::parse(url).map(|u| crate::crawl::address::site(&u)).unwrap_or_default()
 }
 
-fn short_title(page: &Stored) -> String {
+/// What a page is called, without the name of its site, or its address when it has no name.
+pub fn title_of(page: &Stored) -> String {
     let site = site_of(&page.url);
     let t = vocab::name_of(&page.title, &page.site_name, &site, false);
     if t.is_empty() { page.url.split_once("://").map_or(page.url.clone(), |u| u.1.into()) } else { t.into() }
@@ -915,7 +916,7 @@ pub fn picture_of(key: u64, n: usize, p: &Picture) -> PictureOf {
 }
 
 pub fn hit(page: &Stored, f: &Facts, weight: u8, wanted: &Wanted, missing: Vec<String>, also: Vec<Also>) -> Hit {
-    let title = if f.flags & HOME != 0 && !page.title.is_empty() { page.title.clone() } else { short_title(page) };
+    let title = if f.flags & HOME != 0 && !page.title.is_empty() { page.title.clone() } else { title_of(page) };
     Hit {
         key: show_key(f.key),
         site: site_of(&page.url),

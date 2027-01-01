@@ -127,7 +127,12 @@ pub fn snippet(page: &Stored, wanted: &Wanted) -> Vec<Piece> {
     }
     // Rather from the beginning of a sentence, if one begins nearby: the last one before the first hit.
     let first = (from..to).find(|i| tokens[*i].1.is_some()).unwrap_or(from);
-    let begins = |at: usize| at == 0 || text[..tokens[at].0.from].trim_end().ends_with(['.', '!', '?', ':', '…']);
+    let begins = |at: usize| {
+        let before = &text[..tokens[at].0.from];
+        // With a space after it: the point in 24.04 ends nothing.
+        let said = before.trim_end_matches(|c: char| c.is_whitespace() || "\"'“„«([".contains(c));
+        at == 0 || said.len() < before.len() && said.ends_with(['.', '!', '?', ':', '…'])
+    };
     if let Some(at) = (from.saturating_sub(8)..=first).rev().find(|at| begins(*at)) {
         from = at;
     }

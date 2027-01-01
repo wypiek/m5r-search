@@ -1,0 +1,13 @@
+{
+  "name": "m5r-search",
+  "short_name": "m5r-search",
+  "description": "A search engine with its own eyes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffd426",
+  "theme_color": "#ffd426",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}

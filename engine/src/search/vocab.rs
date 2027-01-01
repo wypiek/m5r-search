@@ -5,7 +5,7 @@ use crate::index::segment::{ADULT, HOME, Segment};
 use crate::text::{self, Stems};
 use parking_lot::{Mutex, RwLock};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -39,6 +39,8 @@ struct Share {
 pub struct Vocab {
     words: Vec<(Box<str>, u32)>,
     titles: Vec<Title>,
+    /// Words that are in a title. The index has more, but not all of them are ones somebody would write: `ubuntucom`, for one.
+    said: HashSet<Box<str>>,
     sites: Vec<Site>,
     relatives: Mutex<HashMap<String, Arc<Vec<String>>>>,
 }
@@ -163,7 +165,8 @@ impl Vocab {
         titles.sort_unstable_by(|a, b| a.plain.cmp(&b.plain));
         let mut sites: Vec<Site> = sites.into_values().collect();
         sites.sort_unstable_by(|a, b| b.pages.cmp(&a.pages).then(a.site.cmp(&b.site)));
-        Self { words, titles, sites, relatives: Default::default() }
+        let said = titles.iter().flat_map(|t| t.plain.split(' ')).map(Box::from).collect();
+        Self { words, titles, said, sites, relatives: Default::default() }
     }
 
     pub fn word_count(&self) -> usize {
@@ -274,10 +277,15 @@ impl Vocab {
         best.iter().map(|t| t.show.to_string()).collect()
     }
 
+    /// The index also knows `ubuntucom`, so that ubuntu.com is found without the point. Nobody wants to be offered that.
+    fn is_a_word(&self, w: &str) -> bool {
+        self.said.contains(w) || !w.contains(['+', '#']) && !(3..w.len().saturating_sub(2)).any(|i| w.is_char_boundary(i) && self.known(&w[..i]) > 0 && self.known(&w[i..]) > 0)
+    }
+
     /// Ways to finish a word.
     pub fn endings(&self, start: &str, most: usize) -> Vec<&str> {
         let mut best: Vec<&(Box<str>, u32)> = vec![];
-        for w in self.beginning_with(start).iter().filter(|w| !w.0.contains(['+', '#'])) {
+        for w in self.beginning_with(start).iter().filter(|w| self.is_a_word(&w.0)) {
             let at = best.partition_point(|b| b.1 >= w.1);
             if at < most {
                 best.insert(at, w);

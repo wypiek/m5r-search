@@ -1,0 +1,8 @@
+*
+!engine/Cargo.toml
+!engine/Cargo.lock
+!engine/src
+!web
+!seeds
+web/node_modules
+web/dist

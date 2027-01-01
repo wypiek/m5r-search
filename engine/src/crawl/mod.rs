@@ -304,7 +304,7 @@ impl Crawler {
         if page.published == 0 {
             page.published = job.published;
         }
-        let title = page.title.clone();
+        let title = crate::search::vocab::name_of(&page.title, &page.site_name, &job.site, false).to_string();
         page.called = self.store.called(job.key)?;
         let page = page.settle();
         let foreign = !self.config.langs.is_empty() && !page.lang.is_empty() && !self.config.langs.contains(&page.lang);

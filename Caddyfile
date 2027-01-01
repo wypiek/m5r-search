@@ -1,0 +1,18 @@
+# For the Caddy that is installed on this machine, not one in Docker.
+#
+#   sudo caddy run --envfile .env     in this folder, to try it
+#   see README.md                     to run it as a service
+#
+# Caddy gets and renews the certificate for SITE by itself. Ports 80 and 443 have to be open.
+
+{$SITE:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# The page that shows the crawler at work is a stream. Caddy passes each line on at once.
+	reverse_proxy 127.0.0.1:{$APP_PORT:8038}
+}

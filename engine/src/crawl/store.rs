@@ -169,7 +169,17 @@ impl Store {
         let blocked = db.prepare("SELECT site FROM blocked")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
         let store = Self { db: Mutex::new(db), blocked: Mutex::new(blocked), avoid: Default::default(), counts: Counts::default(), max_pages: config.max_pages, per_site: config.pages_per_site, hops: config.hops, allow_private: config.allow_private };
         store.count()?;
+        store.wake_the_line()?;
         Ok(store)
+    }
+
+    /// While the index is full nobody is sent to new pages, and sites with nothing else sleep for days. When there is room again they should not.
+    fn wake_the_line(&self) -> Result<()> {
+        if self.indexed() < self.max_pages {
+            let now = chrono::Utc::now().timestamp_millis();
+            self.db.lock().execute("UPDATE hosts SET next_at = max(rest, ?1) WHERE next_at > ?1 AND EXISTS (SELECT 1 FROM pages WHERE host = hosts.id AND due BETWEEN 1 AND ?2)", params![now, LINE])?;
+        }
+        Ok(())
     }
 
     /// Goes over everything. The numbers are kept up by hand in between.
@@ -528,7 +538,7 @@ impl Store {
         Ok(host.is_some())
     }
 
-    fn unwanted(&self, site: &str) -> bool {
+    pub fn unwanted(&self, site: &str) -> bool {
         self.blocked.lock().contains(site) || self.avoid.lock().iter().any(|a| a.strip_prefix('*').map_or(a == site, |end| site.ends_with(end)))
     }
 
@@ -708,6 +718,19 @@ mod tests {
         s.begin(&[u("https://a.example/"), u("https://x.b.example/"), u("https://b.example/")]).unwrap();
         assert_eq!(s.set_avoid(vec!["*.b.example".into()]).unwrap().len(), 1);
         assert_eq!((s.sites(), s.begin(&[u("https://y.b.example/")]).unwrap()), (2, 0));
+    }
+
+    #[test]
+    fn more_room() {
+        let (mut s, dir) = store(3, 10);
+        s.max_pages = 0;
+        s.begin(&[u("https://a.example/")]).unwrap();
+        assert!(s.take(5).unwrap().is_empty());
+        s.max_pages = 10;
+        assert!(s.take(5).unwrap().is_empty(), "asleep until somebody looks again");
+        drop(s);
+        let s = Store::open(&dir.path().join("c.db"), &Config { max_pages: 10, ..Config::from_env() }).unwrap();
+        assert_eq!(s.take(5).unwrap().len(), 1);
     }
 
     #[test]
