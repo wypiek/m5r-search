@@ -1,0 +1,53 @@
+/* Everything you are likely to change. Nothing else in this folder needs to know. */
+
+:root {
+  /* ── Twelve colours ──
+     Each one is a whole page: the page itself, the big thing on it, and the words.
+     `-ink` has to be readable on the colour: 4.5:1 or better. `npm run check` tells you. */
+  --cobalt: #2454ff;     --cobalt-num: #8fbaff;     --cobalt-ink: #ffffff;
+  --tangerine: #ff7420;  --tangerine-num: #ffc78f;  --tangerine-ink: #2b0e00;
+  --mint: #a2ebc0;       --mint-num: #1fb56d;       --mint-ink: #04301b;
+  --raspberry: #dc1a62;  --raspberry-num: #ffa3ca;  --raspberry-ink: #ffffff;
+  --lemon: #ffd426;      --lemon-num: #ff9a0f;      --lemon-ink: #2e1f00;
+  --teal: #006f7c;       --teal-num: #58dcd6;       --teal-ink: #ffffff;
+  --bubblegum: #ff9dd0;  --bubblegum-num: #f9479d;  --bubblegum-ink: #3a0320;
+  --pitch: #00834c;      --pitch-num: #8bebb5;      --pitch-ink: #ffffff;
+  --lilac: #c9b0ff;      --lilac-num: #8153ff;      --lilac-ink: #1e0b4a;
+  --tomato: #dd3020;     --tomato-num: #ffa898;     --tomato-ink: #ffffff;
+  --sky: #8fd0ff;        --sky-num: #2c86ff;        --sky-ink: #03203d;
+  --cocoa: #55281b;      --cocoa-num: #ec9460;      --cocoa-ink: #ffffff;
+
+  /* ── Type ──
+     One family, three voices: `shout`, `loud` and `say`. Widths need a font with a width axis. */
+  --font-m5r: 'Twenty', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --shout-weight: 1000;
+  --shout-width: 140%;
+  --loud-weight: 900;
+  --loud-width: 112%;
+
+  /* ── Corners ── */
+  --card-corner: 2.25rem;
+  --bubble-corner: 1.5rem;
+}
+
+/* ── The quiet world ── for talking, lists and settings, where the colour belongs to the people.
+   A room in a colour is always light inside. */
+:root, [data-theme='light'] {
+  --paper: #ffffff;
+  --ink: #0c0c0e;
+  --soft: #f0f0f2;
+  --softer: #f7f7f8;
+  --quiet: #67676f;
+  /* What black things (a cap, headphones) are made of. Lighter in the dark, or they would be gone. */
+  --soot: #111113;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --paper: #0c0c0e;
+  --ink: #f6f6f7;
+  --soft: #1f1f23;
+  --softer: #161619;
+  --quiet: #9b9ba4;
+  --soot: #4a4c5a;
+  color-scheme: dark;
+}

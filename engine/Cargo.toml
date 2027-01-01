@@ -1,0 +1,44 @@
+[package]
+name = "m5r-search"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A search engine with its own crawler, its own index and its own opinion."
+license = "MIT"
+repository = "https://github.com/wypiek/m5r-search"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8"
+flate2 = "1"
+futures-util = { version = "0.3", default-features = false }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "ico"] }
+memmap2 = "0.9"
+parking_lot = "0.12"
+postcard = { version = "1", features = ["use-std"] }
+quick-xml = "0.38"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "gzip", "brotli", "deflate", "zstd", "stream"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+rust-stemmers = "1.2"
+scraper = { version = "0.24", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subtle = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal", "sync", "fs"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "set-header"] }
+unicode-normalization = "0.1"
+url = "2"
+whatlang = "0.16"
+zstd = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"
